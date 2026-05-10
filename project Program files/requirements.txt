@@ -1,0 +1,7 @@
+Flask==2.3.2
+cryptography==41.0.3
+Pillow==10.0.0
+
+Sender Email: doraemonmr00@gmail.com
+
+App Password: joow kljl blup xcbs

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Steganography - Decrypt</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #121212; color: #ffffff; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .container { background: #1e1e1e; padding: 40px; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.5); width: 400px; text-align: center; }
+        h1 { margin-bottom: 20px; color: #ff6b6b; }
+        .form-group { margin-bottom: 15px; text-align: left; }
+        label { display: block; margin-bottom: 5px; font-size: 0.9em; color: #aaa; }
+        input[type="file"], input[type="text"] { width: 100%; padding: 10px; border: 1px solid #333; background: #2a2a2a; color: white; border-radius: 5px; box-sizing: border-box; }
+        .btn { width: 100%; padding: 10px; background: #ff6b6b; color: #fff; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; margin-top: 10px; transition: 0.3s; }
+        .btn:hover { background: #d63031; }
+        .nav-link { display: block; margin-top: 20px; color: #888; text-decoration: none; font-size: 0.9em; }
+        .nav-link:hover { color: #fff; }
+        .result-box { background: #2c1f1f; border: 1px solid #ff6b6b; padding: 15px; border-radius: 5px; margin-bottom: 20px; }
+        .message-text { color: #fff; font-family: monospace; background: #000; padding: 10px; border-radius: 4px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔓 Extract Message</h1>
+
+        {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            <div style="color:#ff6b6b; margin-bottom:10px;">{{ messages[0] }}</div>
+        {% endif %}
+        {% endwith %}
+
+        {% if success %}
+            <div class="result-box">
+                <p>✅ Decryption Successful!</p>
+                <p><strong>Hidden Message:</strong></p>
+                <div class="message-text">{{ message }}</div>
+                <a href="/" class="nav-link" style="margin-top:20px; display:block;">Encrypt another message</a>
+            </div>
+        {% else %}
+            <form action="/decrypt" method="post" enctype="multipart/form-data">
+                <div class="form-group">
+                    <label for="encoded_image">Select Encoded Image</label>
+                    <input type="file" name="encoded_image" id="encoded_image" accept="image/*" required>
+                </div>
+                <div class="form-group">
+                    <label for="key">Encryption Key</label>
+                    <input type="text" name="key" id="key" placeholder="Paste key here" required>
+                </div>
+                <button type="submit" class="btn">Decrypt</button>
+            </form>
+        {% endif %}
+
+        <a href="/" class="nav-link">← Back to Home</a>
+    </div>
+</body>
+</html>

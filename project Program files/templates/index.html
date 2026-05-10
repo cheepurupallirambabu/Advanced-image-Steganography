@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Steganography - Encrypt</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #121212; color: #ffffff; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; }
+        .container { background: #1e1e1e; padding: 40px; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.5); width: 500px; text-align: center; }
+        h1 { margin-bottom: 20px; color: #00d2ff; }
+        .form-group { margin-bottom: 15px; text-align: left; }
+        label { display: block; margin-bottom: 5px; font-size: 0.9em; color: #aaa; }
+        input[type="file"], input[type="text"], input[type="email"], input[type="password"], textarea { 
+            width: 100%; padding: 10px; border: 1px solid #333; background: #2a2a2a; color: white; border-radius: 5px; box-sizing: border-box; margin-top: 3px;
+        }
+        .btn { width: 100%; padding: 10px; background: #00d2ff; color: #000; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; margin-top: 10px; transition: 0.3s; }
+        .btn:hover { background: #00a8cc; }
+        .nav-link { display: block; margin-top: 20px; color: #888; text-decoration: none; font-size: 0.9em; }
+        .nav-link:hover { color: #fff; }
+        .success-box { background: #1f3a3f; border: 1px solid #00d2ff; padding: 15px; border-radius: 5px; margin-bottom: 20px; word-break: break-all; }
+        .key-text { color: #ffd700; font-weight: bold; }
+        .email-success { color: #4ade80; margin-top: 10px; }
+        .warning { color: #fbbf24; margin-top: 5px; font-size: 0.9em; }
+        .section-divider { border-top: 1px solid #333; margin: 20px 0; }
+        .note { color: #888; font-size: 0.8em; margin-bottom: 15px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔒 Hide Message</h1>
+        
+        {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            <div style="color:#ff6b6b; margin-bottom:10px; background: #2a1a1a; padding: 10px; border-radius: 5px;">{{ messages[0] }}</div>
+        {% endif %}
+        {% endwith %}
+
+        {% if success %}
+            <div class="success-box">
+                <p>✅ Encryption Successful!</p>
+                <p><strong>Secret Key (Save this!):</strong><br>
+                <span class="key-text">{{ key }}</span></p>
+                
+                {% if email_sent %}
+                    <p class="email-success">📧 Email sent successfully to: {{ recipient }}</p>
+                {% endif %}
+                
+                {% if email_warning %}
+                    <p class="warning">⚠️ {{ email_warning }}</p>
+                {% endif %}
+                
+                <a href="{{ url_for('download_encoded') }}" class="btn" style="text-decoration:none; display:block; margin-top: 15px;">Download Encoded Image</a>
+                <a href="/" class="nav-link" style="margin-top: 15px;">Encrypt another message</a>
+            </div>
+        {% else %}
+            <p class="note">Enter the App Password to verify before encryption.</p>
+            
+            <form action="/encrypt" method="post" enctype="multipart/form-data">
+                <div class="form-group">
+                    <label for="receiver_email">Receiver Email</label>
+                    <input type="email" name="receiver_email" id="receiver_email" placeholder="receiver@example.com" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="app_password">App Password</label>
+                    <input type="password" name="app_password" id="app_password" placeholder="Enter App Password" required>
+                </div>
+                
+                <div class="section-divider"></div>
+                
+                <div class="form-group">
+                    <label for="image">Select Image</label>
+                    <input type="file" name="image" id="image" accept="image/*" required>
+                </div>
+                <div class="form-group">
+                    <label for="secret_message">Secret Message</label>
+                    <textarea name="secret_message" id="secret_message" rows="4" required placeholder="Type your secret here..."></textarea>
+                </div>
+                <button type="submit" class="btn">Encrypt & Send via Email</button>
+            </form>
+        {% endif %}
+
+        <a href="/decrypt_page" class="nav-link">Go to Decrypt Page →</a>
+    </div>
+</body>
+</html>
