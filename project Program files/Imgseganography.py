@@ -14,11 +14,11 @@ from email.mime.application import MIMEApplication
 # --- Global Variables / Constants ---
 # IMPORTANT: For this code to work, you must enable "Less Secure App Access" 
 # or use an App Password for the sender Gmail account.
-SENDER_EMAIL = 'doraemonmr00@gmail.com.com'
+SENDER_EMAIL = 'cheepurupallirambabu90@gmail.com'
 SMTP_SERVER = 'smtp.gmail.com'
 SMTP_PORT = 587
 # This is the App Password for the above email
-SMTP_PASSWORD = 'joow kljl blup xcbs' 
+SMTP_PASSWORD = 'txcn skjl pzfp nvvt' 
 
 # Dummy root for messageboxes if main window is destroyed
 root = tk.Tk()

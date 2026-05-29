@@ -17,8 +17,8 @@ os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 
 # --- HARDCODED SENDER CREDENTIALS ---
-SENDER_EMAIL = "doraemonmr00@gmail.com"
-SENDER_APP_PASSWORD = "joow kljl blup xcbs"  # This is the App Password
+SENDER_EMAIL = "cheepurupallirambabu90@gmail.com"
+SENDER_APP_PASSWORD = "txcn skjl pzfp nvvt"  # This is the App Password
 
 # --- HELPER: SEND EMAIL FUNCTION ---
 def send_email_with_attachment(receiver_email, subject, body, attachment_path, key):
@@ -57,33 +57,46 @@ def encrypt_and_embed(image_path, secret_text):
         f = Fernet(key)
         encrypted_msg = f.encrypt(secret_text.encode())
         
+        # Use the robust delimiter
+        secret_message = encrypted_msg + b'###STEGA-EOF###'
+        
         img = Image.open(image_path)
         img = img.convert("RGB")
         pixels = list(img.getdata())
         width, height = img.size
 
         # Convert Message to Binary
-        msg_str = str(encrypted_msg) + '\n'
-        binary_secret = ''.join(format(ord(c), '08b') for c in msg_str)
+        binary_secret = ''.join(format(byte, '08b') for byte in secret_message)
         
         max_bits = width * height * 3
         if len(binary_secret) > max_bits:
             raise ValueError("Message too long for this image.")
 
-        # Embed Logic
+        # Embed Logic (per-channel tracking to support any bit length correctly)
         index = 0
         new_pixels = []
         for pixel in pixels:
             r, g, b = pixel
             if index < len(binary_secret):
-                if index + 2 < len(binary_secret):
-                    r_bin = format(r, '08b')[:-1] + binary_secret[index]
-                    g_bin = format(g, '08b')[:-1] + binary_secret[index + 1]
-                    b_bin = format(b, '08b')[:-1] + binary_secret[index + 2]
-                    new_pixels.append((int(r_bin, 2), int(g_bin, 2), int(b_bin, 2)))
-                    index += 3
+                r_bin = format(r, '08b')
+                r_new = int(r_bin[:-1] + binary_secret[index], 2)
+                index += 1
+                
+                if index < len(binary_secret):
+                    g_bin = format(g, '08b')
+                    g_new = int(g_bin[:-1] + binary_secret[index], 2)
+                    index += 1
                 else:
-                    new_pixels.append(pixel)
+                    g_new = g
+                    
+                if index < len(binary_secret):
+                    b_bin = format(b, '08b')
+                    b_new = int(b_bin[:-1] + binary_secret[index], 2)
+                    index += 1
+                else:
+                    b_new = b
+                    
+                new_pixels.append((r_new, g_new, b_new))
             else:
                 new_pixels.append(pixel)
 
@@ -103,38 +116,59 @@ def decrypt_and_extract(image_path, user_key):
         img = Image.open(image_path)
         pixels = list(img.getdata())
 
-        binary_secret = ""
+        # Extract LSBs as bits directly
+        extracted_bits = []
         for r, g, b in pixels:
-            binary_secret += format(r, '08b')[-1]
-            binary_secret += format(g, '08b')[-1]
-            binary_secret += format(b, '08b')[-1]
+            extracted_bits.append(r & 1)
+            extracted_bits.append(g & 1)
+            extracted_bits.append(b & 1)
 
-        secret_msg = ""
-        for i in range(0, len(binary_secret), 8):
-            if i + 8 > len(binary_secret):
-                break
-            byte = binary_secret[i:i+8]
-            try:
-                char = chr(int(byte, 2))
-                if char == '\n':
-                    break
-                secret_msg += char
-            except ValueError:
-                break
-        
-        clean_rep = secret_msg.strip()
-        if clean_rep.startswith("b'") or clean_rep.startswith('b"'):
-            encrypted_bytes = ast.literal_eval(clean_rep)
+        # Convert bits to bytes
+        all_bytes = bytearray()
+        for i in range(0, len(extracted_bits) - 7, 8):
+            byte_val = (extracted_bits[i]<<7) | (extracted_bits[i+1]<<6) | (extracted_bits[i+2]<<5) | \
+                       (extracted_bits[i+3]<<4) | (extracted_bits[i+4]<<3) | (extracted_bits[i+5]<<2) | \
+                       (extracted_bits[i+6]<<1) | extracted_bits[i+7]
+            all_bytes.append(byte_val)
+
+        # 1. Try new format with delimiter b'###STEGA-EOF###'
+        delimiter = b'###STEGA-EOF###'
+        delimiter_pos = all_bytes.find(delimiter)
+
+        if delimiter_pos != -1:
+            encrypted_bytes = bytes(all_bytes[:delimiter_pos])
         else:
-            clean_msg = secret_msg.replace("b'", "").replace("'", "").strip()
-            encrypted_bytes = clean_msg.encode('utf-8')
+            # 2. Try old format (finding '\n')
+            newline_pos = all_bytes.find(10) # 10 is ASCII for '\n'
+            if newline_pos == -1:
+                # Fallback: search for first null byte
+                null_pos = all_bytes.find(0)
+                if null_pos != -1:
+                    secret_bytes = all_bytes[:null_pos]
+                else:
+                    secret_bytes = all_bytes
+            else:
+                secret_bytes = all_bytes[:newline_pos]
 
+            secret_msg = secret_bytes.decode('utf-8', errors='ignore').strip()
+            
+            if secret_msg.startswith("b'") or secret_msg.startswith('b"'):
+                try:
+                    encrypted_bytes = ast.literal_eval(secret_msg)
+                except Exception:
+                    clean_msg = secret_msg.replace("b'", "").replace("'", "").strip()
+                    encrypted_bytes = clean_msg.encode('utf-8', errors='ignore')
+            else:
+                clean_msg = secret_msg.replace("b'", "").replace("'", "").strip()
+                encrypted_bytes = clean_msg.encode('utf-8', errors='ignore')
+
+        # Decrypt using Fernet
         f = Fernet(user_key.encode())
-        original_msg = f.decrypt(encrypted_bytes).decode()
+        original_msg = f.decrypt(encrypted_bytes).decode('utf-8')
         return original_msg, None
 
     except InvalidToken:
-        return None, "Invalid Key provided."
+        return None, "Invalid Key provided or incorrect image."
     except Exception as e:
         return None, f"Decryption Error: {str(e)}"
 
@@ -160,8 +194,8 @@ def encrypt():
 
     # 1. VERIFY APP PASSWORD
     if entered_password.strip() != SENDER_APP_PASSWORD:
-        flash('Incorrect App Password. Please use the correct password: "joow kljl blup xcbs"')
-        return redirect('/')
+        flash('Incorrect App Password. Please try again.')
+        return redirect('/') 
 
     # 2. Process Encryption (Password is correct)
     filepath = os.path.join(app.config['UPLOAD_FOLDER'], 'original.jpg')
