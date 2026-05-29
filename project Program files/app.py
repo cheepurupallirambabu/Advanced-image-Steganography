@@ -1,6 +1,9 @@
 import os
+import sys
 import re
 import smtplib
+import webbrowser
+from threading import Timer
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from email.mime.image import MIMEImage
@@ -10,7 +13,13 @@ from cryptography.fernet import Fernet, InvalidToken
 from PIL import Image
 import ast
 
-app = Flask(__name__)
+# Check if application is running in a PyInstaller bundle
+if getattr(sys, 'frozen', False):
+    template_folder = os.path.join(sys._MEIPASS, 'templates')
+    app = Flask(__name__, template_folder=template_folder)
+else:
+    app = Flask(__name__)
+
 app.secret_key = 'supersecretkey'
 UPLOAD_FOLDER = 'uploads'
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
@@ -277,5 +286,13 @@ def decrypt():
         flash(f"Decryption Failed: {error}")
         return redirect('/decrypt_page')
 
+def open_browser():
+    webbrowser.open_new('http://127.0.0.1:5000/')
+
 if __name__ == '__main__':
-    app.run(debug=True, port=5000)
+    if getattr(sys, 'frozen', False):
+        # Open default browser after a 1.2-second delay to ensure Flask server has started
+        Timer(1.2, open_browser).start()
+        app.run(debug=False, port=5000)
+    else:
+        app.run(debug=True, port=5000)
